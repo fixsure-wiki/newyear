@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>새해 불꽃놀이 카드</title>
+<meta name="claude:search" content="친구에게 보내는 새해 불꽃놀이 카드. 받는 사람 이름과 한마디를 쓰면 이름이 밤하늘의 불꽃으로 새겨지고, 화면을 눌러 불꽃을 더 터뜨릴 수 있다. 도시 야경과 강물이 있는 어두운 화면. 온라인 연하장, 새해 인사 카드, 불꽃놀이 웹페이지.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081124">
+<meta property="og:title" content="밤하늘이 도착했어요">
+<meta property="og:description" content="누군가 새해 불꽃놀이를 보냈어요. 눌러서 열어 보세요.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--night:#081124;--deep:#0e1d3b;--line:#4a5f85;--ink:#f3f6fb;--soft:#c9d6ea;--gold:#ffcf70;--on:#231704}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow:hidden}
+h1{margin:0;font-size:32px;line-height:1.3;font-weight:700}p{margin:0}
+button{font:inherit;font-weight:600;min-height:52px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:rgba(8,17,36,.6);color:var(--ink);cursor:pointer}
+button.main{background:var(--gold);border-color:var(--gold);color:var(--on);font-size:18px;font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #a9dcff;outline-offset:3px}
+h1:focus{outline:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+.screen button,.screen a,.sheet{pointer-events:auto}
+#sound{position:fixed;top:14px;right:14px;z-index:5;min-height:44px;padding:0 14px;font-size:14px;font-weight:500}
+</style>
+<canvas id="sky" role="img" aria-label="강 건너 도시 위로 불꽃이 터지는 밤하늘"></canvas>
+<button id="sound" aria-pressed="false">소리 켜기</button>
+
+<style>
+#gate{justify-content:space-between;text-align:center}
+#gate .top{padding-top:12vh;display:grid;gap:12px;color:var(--soft);font-size:17px}
+#gate h1{font-size:38px;color:var(--ink)}
+#gate .bottom{width:100%;max-width:380px;display:grid;gap:14px;color:var(--soft);font-size:15px}
+#count{font-size:30px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+</style>
+<section class="screen" id="gate" hidden>
+<div class="top"><p id="who"></p><h1 tabindex="-1">밤하늘을<br>보냈어요</h1></div>
+<div class="bottom"><p id="lock" hidden>새해 0시에 열려요<br><span id="count"></span></p><button class="main" id="open">바로 보기</button></div>
+</section>
+
+<style>
+#show{justify-content:flex-end;text-align:center;gap:10px}
+#say{max-width:30em;font-size:clamp(20px,5.4vw,28px);line-height:1.5;font-weight:600;white-space:pre-line;overflow-wrap:anywhere;text-shadow:0 1px 10px #081124,0 0 3px #081124;transition:opacity 1.2s}
+#from{color:var(--soft);text-shadow:0 1px 8px #081124;transition:opacity 1.2s}
+#tip{font-size:14px;color:var(--soft)}
+#show .off{opacity:0}
+#done{margin-top:6px;min-height:46px}
+</style>
+<section class="screen" id="show" hidden>
+<p id="say" class="off" role="status"></p><p id="from" class="off"></p>
+<p id="tip">하늘을 누르면 불꽃이 더 터져요</p>
+<button id="done">다 봤어요</button>
+</section>
+
+<style>
+.sheet{width:100%;max-width:430px;margin:auto auto 0;padding:24px 22px;border-radius:20px;background:rgba(14,29,59,.93);display:grid;gap:16px;max-height:100%;overflow-y:auto}
+#end .sheet{text-align:center}
+.sheet p{color:var(--soft)}
+</style>
+<section class="screen" id="end" hidden>
+<div class="sheet"><h1 tabindex="-1" style="font-size:27px">이 밤하늘, 누구랑<br>또 보고 싶어요?</h1><p>이름과 한마디만 쓰면 바로 보낼 수 있어요</p>
+<button class="main" id="mine">나도 보내기</button><button id="again">한 번 더 보기</button><p style="font-size:14px"><a href="https://fixsure.wiki" target="_blank" rel="noopener" style="color:#c9d6ea">픽슈어</a>가 만든 새해 카드</p></div>
+</section>
+
+<style>
+#make h1{font-size:27px}
+label{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--soft)}
+input[type=text],textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#081124;border:1px solid var(--line);border-radius:10px;padding:11px 13px;min-height:48px}
+textarea{resize:none;height:76px;line-height:1.5;display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks button{min-height:44px;padding:0 13px;font-size:14px;font-weight:500;border-radius:10px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink)}
+.check input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+.act{display:grid;grid-template-columns:auto 1fr;gap:10px}
+#note{font-size:14px;min-height:1.5em}
+@media(max-height:700px){.picks{flex-wrap:nowrap;overflow-x:auto}.picks button{flex:none}textarea{height:64px}}
+@media(max-height:700px){.sheet{gap:11px;padding:18px}#make h1{font-size:22px}}
+</style>
+<section class="screen" id="make" hidden>
+<form class="sheet" id="form" autocomplete="off">
+<h1 tabindex="-1">누구의 이름을<br>밤하늘에 새길까요?</h1>
+<div class="two"><label>받는 사람<input type="text" id="to" maxlength="8" placeholder="예: 지은아" required></label><label>보내는 사람<input type="text" id="by" maxlength="8" placeholder="예: 민수"></label></div>
+<label>한마디<textarea id="msg" maxlength="60" placeholder="60자까지 쓸 수 있어요"></textarea></label>
+<div class="picks" id="picks" aria-label="한마디 예시"></div>
+<label class="check"><input type="checkbox" id="wait">1월 1일 0시에 열리게 하기</label>
+<div class="act"><button type="button" id="try">미리 보기</button><button class="main" id="send">링크 만들기</button></div>
+<p id="note" role="status">이름과 한마디는 링크 안에만 담기고, 서버에 저장되지 않아요.</p>
+</form>
+</section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const cv = $('sky'), ctx = cv.getContext('2d');
+const fxC = document.createElement('canvas'), fx = fxC.getContext('2d');
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
+const NEW_YEAR = new Date(2027, 0, 1).getTime();
+const COLORS = ['#ffb85a', '#7cc4ff', '#ff8672', '#ffd98a', '#8fe0cf'];
+let W = 0, H = 0, D = 1, hz = 0, back, city;
+
+/* ---------- 배경: 하늘, 별, 도시, 강 ---------- */
+const layer = () => {
+  const c = document.createElement('canvas'); c.width = W * D; c.height = H * D;
+  const g = c.getContext('2d'); g.scale(D, D); return [c, g];
+};
+const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const paint = () => {
+  W = innerWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, 1.75); hz = Math.round(H * 0.74);
+  cv.width = W * D; cv.height = H * D; fxC.width = W * D; fxC.height = hz * D;
+  const r = seeded(7); let g, s;
+  [back, g] = layer();
+  s = g.createLinearGradient(0, 0, 0, hz);
+  s.addColorStop(0, '#070f20'); s.addColorStop(0.72, '#1a3157'); s.addColorStop(1, '#4f6188');
+  g.fillStyle = s; g.fillRect(0, 0, W, hz);
+  g.fillStyle = '#dbe8ff';
+  for (let i = 0; i < W * hz / 3600; i++) { g.globalAlpha = 0.25 + r() * 0.6; g.fillRect(r() * W, r() * hz * 0.75, 1.4, 1.4); }
+  g.globalAlpha = 1;
+  s = g.createLinearGradient(0, hz, 0, H); s.addColorStop(0, '#2b416a'); s.addColorStop(1, '#070f20');
+  g.fillStyle = s; g.fillRect(0, hz, W, H - hz);
+  [city, g] = layer();
+  const u = Math.max(0.8, Math.min(1.4, H / 800));
+  const row = (lo, hi, col, lit) => {
+    for (let x = -4; x < W;) {
+      const w = (16 + r() * 30) * u, h = (lo + r() * (hi - lo)) * u;
+      g.fillStyle = col; g.fillRect(x, hz - h, w + 1, h + 1);
+      if (lit) { g.fillStyle = '#ffd98a'; for (let y = hz - h + 8; y < hz - 6; y += 9) for (let k = x + 5; k < x + w - 5; k += 7) if (r() > 0.62) { g.globalAlpha = 0.45 + r() * 0.5; g.fillRect(k, y, 2.6, 2); } g.globalAlpha = 1; }
+      x += w;
+    }
+  };
+  row(36, 110, '#22375f', false);
+  const tx = W * 0.79; g.fillStyle = '#1a2d52';
+  g.beginPath(); g.moveTo(tx - 5 * u, hz); g.lineTo(tx - 2 * u, hz - 150 * u); g.lineTo(tx, hz - 200 * u); g.lineTo(tx + 2 * u, hz - 150 * u); g.lineTo(tx + 5 * u, hz); g.fill();
+  g.fillRect(tx - 9 * u, hz - 142 * u, 18 * u, 11 * u); g.fillStyle = '#ff8672'; g.fillRect(tx - 1, hz - 203 * u, 2.4, 2.4);
+  row(16, 68, '#0b1730', true);
+};
+
+/* ---------- 불꽃 ---------- */
+let parts = [], rockets = [], glows = [], word = null, plan = [], clock = 0, power = 1, mode = '';
+const add = (p) => { if (parts.length < 2200) parts.push(p); };
+const burst = (x, y, R, color, kind) => {
+  const n = Math.round((kind === 'willow' ? 120 : kind === 'ring' ? 56 : 170) * power), drag = kind === 'willow' ? 1.5 : 2.3;
+  const two = COLORS[(COLORS.indexOf(color) + 1) % COLORS.length];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + rnd(-0.05, 0.05), k = kind === 'ring' ? 1 : [1, 0.98, 0.7, 0.42][i % 4] * rnd(0.86, 1.06), v = R * drag * k;
+    add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * (kind === 'ring' ? 0.5 : 1), drag, g: kind === 'willow' ? 78 : 42, age: 0, life: (kind === 'willow' ? 3.2 : 2.2) * rnd(0.8, 1.1), color: kind === 'willow' ? '#ffcf70' : i % 4 > 1 ? two : color, tail: kind === 'willow' ? 0.46 : 0.26, w: 1.9 });
+  }
+  glows.push({ x, y, R: R * 1.7, age: 0 }); boom(R);
+};
+const launch = (x, y, o = {}) => rockets.push({ x, y: hz, x0: x + rnd(-24, 24), tx: x, ty: y, t: 0, T: o.T || rnd(0.85, 1.15), R: o.R || Math.min(W, 620) * rnd(0.2, 0.3), color: o.color || COLORS[Math.random() * COLORS.length | 0], kind: o.kind || (Math.random() < 0.18 ? 'willow' : Math.random() < 0.18 ? 'ring' : 'round'), then: o.then });
+const anywhere = (lo = 0.12, hi = 0.42) => launch(rnd(W * 0.14, W * 0.86), rnd(hz * lo, hz * hi));
+
+const FACE = '"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+/* 좁은 화면에서 긴 이름은 두 줄로 나눈다. 띄어쓰기가 있으면 그 자리에서 나눈다 */
+const split = (text) => {
+  const a = [...text]; const gap = a.indexOf(' '); if (W > 640 || a.length < 5 || (gap < 1 && !/[가-힣]/.test(text))) return [text];
+  const k = gap > 0 && gap < a.length - 1 ? gap : Math.ceil(a.length / 2);
+  return [a.slice(0, k).join(''), a.slice(k).join('').trim()];
+};
+const makeWord = (text) => {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), lines = split(text);
+  const Q = 2, font = (px) => { g.font = `600 ${px}px ${FACE}`; };
+  let size = Math.min(hz * (lines.length > 1 ? 0.2 : 0.27), 190); font(size);
+  size *= Math.min(1, Math.min(W * 0.86, 980) / Math.max(...lines.map((l) => g.measureText(l).width)));
+  const gap = size * 1.12, h = Math.ceil(size * 1.8 + gap * lines.length); c.width = W * Q; c.height = h * Q;
+  const write = (dx, color) => { font(size); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; lines.forEach((l, i) => g.fillText(l, W / 2 + dx, h / 2 + (i - (lines.length - 1) / 2) * gap)); };
+  g.scale(Q, Q); write(0, '#fff');
+  const data = g.getImageData(0, 0, W * Q, h * Q).data, cy = hz * (lines.length > 1 ? 0.55 : 0.5), y0 = cy - h / 2; let step = Math.max(2.3, size / 32), dots;
+  for (;;) {
+    dots = [];
+    for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < W; x += step) if (data[((y * Q | 0) * W * Q + (x * Q | 0)) * 4 + 3] > 128) dots.push({ x, y: y + y0, d: rnd(0, 0.35) });
+    if (dots.length < 2600) break; step *= 1.12;
+  }
+  g.clearRect(0, 0, W, h); g.shadowColor = 'rgba(255,138,31,.55)'; g.shadowBlur = size * 0.22 * Q; g.shadowOffsetX = W * 2 * Q; write(-W * 2, '#fff');
+  g.shadowColor = 'transparent'; g.shadowOffsetX = 0; g.globalAlpha = 0.34; write(0, '#ffb545');
+  return { dots, glow: c, y0, h, r: step * 0.4, t: 0, cx: W / 2, cy };
+};
+const HOLD = 7.2;
+const drawWord = (g, dt) => {
+  if (!word) return; const w = word; w.t += dt;
+  const fade = Math.max(0, Math.min(1, (w.t - 0.5) / 0.9, (HOLD - w.t) / 0.5));
+  g.globalAlpha = fade * 0.8; g.drawImage(w.glow, 0, w.y0, W, w.h);
+  for (const half of [0, 1]) {
+    g.globalAlpha = half ? 1 : 0.8 + 0.2 * Math.sin(w.t * 5); g.fillStyle = half ? '#ffe3a3' : '#ffc45c'; g.beginPath();
+    w.dots.forEach((p, i) => {
+      if (i % 2 !== half) return;
+      const k = Math.max(0, Math.min(1, (w.t - p.d) / 1.05)), e = 1 - (1 - k) ** 3, x = w.cx + (p.x - w.cx) * e, y = w.cy + (p.y - w.cy) * e - Math.sin(k * Math.PI) * 16;
+      g.moveTo(x + w.r, y); g.arc(x, y, w.r, 0, TAU);
+    });
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  if (w.t > HOLD) { w.dots.forEach((p, i) => { if (i % 2 === 0) add({ x: p.x, y: p.y, vx: rnd(-14, 14), vy: rnd(-10, 16), drag: 0.6, g: 62, age: 0, life: rnd(1.1, 2.3), color: '#ffcf70', tail: 0.16, w: 1.6 }); }); word = null; }
+};
+
+const draw = (dt) => {
+  fx.setTransform(D, 0, 0, D, 0, 0); fx.clearRect(0, 0, W, hz); fx.globalCompositeOperation = 'lighter'; fx.lineCap = 'round';
+  glows = glows.filter((q) => (q.age += dt) < 0.9);
+  for (const q of glows) { const s = fx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.R); s.addColorStop(0, `rgba(255,214,150,${0.3 * (1 - q.age / 0.9)})`); s.addColorStop(1, 'rgba(255,214,150,0)'); fx.fillStyle = s; fx.fillRect(q.x - q.R, q.y - q.R, q.R * 2, q.R * 2); }
+  rockets = rockets.filter((q) => {
+    q.t += dt; const k = Math.min(1, q.t / q.T), e = 1 - (1 - k) ** 2, y = hz + (q.ty - hz) * e, x = q.x0 + (q.tx - q.x0) * e, len = (1 - k) * 80 + 10;
+    const s = fx.createLinearGradient(0, y, 0, y + len); s.addColorStop(0, '#fff3d6'); s.addColorStop(1, 'rgba(255,184,90,0)');
+    fx.strokeStyle = s; fx.lineWidth = 2.2; fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x - (q.tx - q.x0) * 0.05, y + len); fx.stroke();
+    if (k < 1) return true;
+    if (q.then) q.then(x, y); else burst(x, y, q.R, q.color, q.kind); return false;
+  });
+  parts = parts.filter((p) => {
+    p.age += dt; if (p.age > p.life || p.y > hz + 20) return false;
+    const f = Math.exp(-p.drag * dt); p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = p.age / p.life, blink = a > 0.6 ? 0.55 + 0.45 * Math.sin(p.age * 26 + p.x) : 1, tail = Math.min(p.tail, p.age);
+    fx.globalAlpha = (1 - a) ** 0.8 * blink; fx.strokeStyle = p.color; fx.lineWidth = p.w; fx.beginPath(); fx.moveTo(p.x - p.vx * tail, p.y - p.vy * tail); fx.lineTo(p.x, p.y); fx.stroke();
+    fx.fillStyle = '#fff6e2'; fx.fillRect(p.x - 1, p.y - 1, 2, 2); return true;
+  });
+  fx.globalAlpha = 1; drawWord(fx, dt); fx.globalCompositeOperation = 'source-over';
+  compose();
+};
+const compose = () => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(back, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(fxC, 0, 0);
+  /* 강물에 비친 불꽃: 가로줄로 나눠 살짝 흔든다 */
+  const deep = (H - hz) * 0.5, t = clock * 1.6;
+  for (let y = 0; y < deep; y += 3) {
+    const src = Math.max(0, hz * (1 - y / deep) - 7); ctx.globalAlpha = 0.5 * (1 - y / deep) ** 0.7;
+    ctx.drawImage(fxC, 0, src * D, W * D, 6 * D, Math.sin(y * 0.9 + t) * (2 + y * 0.05) * D, (hz + y) * D, W * D, 2 * D);
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(city, 0, 0);
+};
+
+/* 움직임 줄이기를 켠 사람에게는 완성된 한 장면만 보여 준다 */
+const still = (text) => {
+  parts = []; rockets = []; glows = []; word = null; plan = [];
+  const S = Math.min(W, 620); burst(W * 0.28, hz * 0.2, S * 0.26, COLORS[0]); burst(W * 0.76, hz * 0.27, S * 0.2, COLORS[1]);
+  for (let i = 0; i < 40; i++) draw(0.02);
+  if (text) { word = makeWord(text); word.t = 2.2; } draw(0);
+};
+
+/* ---------- 소리 (기본은 꺼짐) ---------- */
+let au = null, noise = null;
+const boom = (R) => {
+  if (!au || au.state !== 'running') return;
+  const t = au.currentTime + 0.12, n = au.createBufferSource(), f = au.createBiquadFilter(), v = au.createGain();
+  n.buffer = noise; f.type = 'lowpass'; f.frequency.setValueAtTime(620, t); f.frequency.exponentialRampToValueAtTime(70, t + 0.9);
+  v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(Math.min(0.34, 0.1 + R / 900), t + 0.02); v.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+  n.connect(f).connect(v).connect(au.destination); n.start(t); n.stop(t + 1.4);
+};
+$('sound').onclick = async () => {
+  try {
+    if (!au) { au = new (window.AudioContext || window.webkitAudioContext)(); noise = au.createBuffer(1, au.sampleRate * 1.5, au.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; await au.resume(); }
+    else if (au.state === 'running') await au.suspend(); else await au.resume();
+  } catch { return; }
+  const on = au.state === 'running'; $('sound').textContent = on ? '소리 끄기' : '소리 켜기'; $('sound').setAttribute('aria-pressed', on);
+};
+
+/* ---------- 카드 내용: 주소의 # 뒤에만 담는다 ---------- */
+const cut = (v, n) => [...String(v ?? '').trim()].slice(0, n).join('');
+const clean = (c) => ({ to: cut(c.to, 8), by: cut(c.by, 8), msg: cut(c.msg, 60), wait: !!c.wait });
+const pack = (c) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([c.to, c.by, c.msg, c.wait ? 1 : 0])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unpack = (s) => {
+  try { const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0)))); const c = clean({ to: a[0], by: a[1], msg: a[2], wait: a[3] }); return c.to ? c : null; } catch { return null; }
+};
+let card = null, preview = false;
+
+const go = (name) => {
+  mode = name; for (const id of ['gate', 'show', 'end', 'make']) $(id).hidden = id !== name; $('sound').hidden = name === 'make';
+  const h = $(name).querySelector('h1'); if (h && name !== 'make') h.focus({ preventScroll: true });
+};
+const at = (t, f) => plan.push({ t: clock + t, f });
+const reveal = () => { $('say').textContent = card.msg; $('from').textContent = card.by ? `${card.by} 보냄` : ''; $('say').classList.remove('off'); $('from').classList.remove('off'); $('tip').hidden = true; };
+const start = async () => {
+  go('show'); $('say').textContent = ''; $('say').classList.add('off'); $('from').classList.add('off'); $('tip').hidden = calm.matches; $('done').textContent = preview ? '고치러 가기' : '다 봤어요';
+  parts = []; rockets = []; plan = []; word = null;
+  try { await Promise.race([document.fonts.load(`600 80px "IBM Plex Sans KR"`, card.to), new Promise((r) => setTimeout(r, 1500))]); } catch {}
+  if (mode !== 'show') return;
+  if (calm.matches) { still(card.to); reveal(); return; }
+  const S = Math.min(W, 620), at2 = (t, x, y, o) => at(t, () => launch(W * x, hz * y, o));
+  at2(0.1, 0.5, 0.26, { R: S * 0.34, color: COLORS[0], kind: 'round' });
+  at2(1.3, 0.24, 0.2, { R: S * 0.24, color: COLORS[1], kind: 'round' }); at2(1.9, 0.78, 0.3, { R: S * 0.24, color: COLORS[2], kind: 'round' });
+  at2(3, 0.5, 0.5, { T: 1.2, then: (x, y) => { word = makeWord(card.to); word.cx = x; glows.push({ x, y, R: W * 0.5, age: 0 }); boom(260); } });
+  at(5.6, reveal); [[4.4, 0.2, 0.16, 0.22], [4.9, 0.8, 0.13, 0.2], [5.9, 0.5, 0.12, 0.24, 'willow'], [6.9, 0.16, 0.14, 0.2], [7.3, 0.84, 0.18, 0.22], [8.3, 0.4, 0.11, 0.2, 'ring'], [8.9, 0.68, 0.14, 0.22], [9.8, 0.24, 0.17, 0.24]].forEach(([t, x, y, R, kind]) => at2(t, x, y, { R: S * R, kind }));
+  [[11.4, 0.5, 0.24, 0.36, 'willow'], [12, 0.2, 0.3, 0.26], [12.6, 0.8, 0.26, 0.26], [13.3, 0.36, 0.14, 0.22], [13.9, 0.66, 0.4, 0.22, 'ring'], [14.6, 0.5, 0.2, 0.4, 'willow']].forEach(([t, x, y, R, kind]) => at2(t, x, y, { R: S * R, kind }));
+  const later = () => { if (mode === 'show') { anywhere(); at(rnd(1.8, 3), later); } }; at(17, later);
+};
+const ambient = () => { plan = []; if (calm.matches) return still(''); const next = () => { if (mode === 'make' || mode === 'end') { anywhere(0.08, 0.3); at(rnd(1.4, 2.6), next); } }; at(0.3, next); };
+
+/* ---------- 버튼 ---------- */
+const read = () => clean({ to: $('to').value, by: $('by').value, msg: $('msg').value, wait: $('wait').checked });
+const fill = (c) => { $('to').value = c.to || ''; $('by').value = c.by || ''; $('msg').value = c.msg || ''; $('wait').checked = !!c.wait && Date.now() < NEW_YEAR; };
+const need = () => { if (read().to) return true; $('note').textContent = '받는 사람 이름을 먼저 써 주세요.'; $('to').focus(); return false; };
+const maker = () => { preview = false; go('make'); ambient(); };
+$('picks').innerHTML = ['올해도 고마웠어. 새해 복 많이 받아', '내년에는 꼭 같이 보자', '새해엔 튕기지 말자'].map((t) => `<button type="button">${t}</button>`).join('');
+$('picks').onclick = (e) => { if (e.target.tagName === 'BUTTON') { $('msg').value = e.target.textContent; keep(); } };
+const keep = () => { try { localStorage.setItem('newyear-draft', JSON.stringify(read())); } catch {} };
+$('form').oninput = keep;
+if (Date.now() >= NEW_YEAR) $('wait').parentElement.hidden = true;
+$('try').onclick = () => { if (need()) { card = read(); preview = true; start(); } };
+$('open').onclick = start; $('again').onclick = start;
+$('mine').onclick = maker;
+$('done').onclick = () => { if (preview) return maker(); go('end'); ambient(); };
+const hosted = /^https?:$/.test(location.protocol) && window.top === window.self;
+$('form').onsubmit = async (e) => {
+  e.preventDefault(); if (!need()) return;
+  if (!hosted) { $('note').textContent = '지금은 미리 보기라서 링크를 만들 수 없어요. 웹사이트에 올리면 여기서 바로 만들어져요.'; return; }
+  const url = location.href.split('#')[0] + '#' + pack(read());
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text: '밤하늘을 보냈어요', url }); $('note').textContent = '공유 창을 열었어요.'; return; } catch (err) { if (err.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); $('note').textContent = '링크를 복사했어요. 친구에게 붙여 넣어 보내세요.'; }
+  catch { $('note').textContent = '복사가 막혀 있어요. 이 링크를 직접 복사해 주세요: '; const a = document.createElement('a'); a.href = url; a.textContent = url; a.style.cssText = 'color:#ffd98a;overflow-wrap:anywhere'; $('note').append(a); }
+};
+let last = 0;
+const tap = (x, y) => { const n = performance.now(); if (mode === 'gate' || calm.matches || n - last < 220 || y > hz - 30) return; last = n; launch(x, Math.max(50, y), { T: 0.55 }); };
+cv.addEventListener('pointerdown', (e) => tap(e.clientX, e.clientY));
+addEventListener('keydown', (e) => { if (e.key === ' ' && mode === 'show' && e.target.tagName !== 'BUTTON') { e.preventDefault(); tap(rnd(W * 0.15, W * 0.85), rnd(hz * 0.12, hz * 0.42)); } });
+
+const tick = () => {
+  const left = NEW_YEAR - Date.now(), locked = card && card.wait && left > 0; $('lock').hidden = !locked; $('open').hidden = locked;
+  if (locked) { const s = Math.ceil(left / 1000), p = (n) => String(n).padStart(2, '0'), d = Math.floor(s / 86400); $('count').textContent = `${d ? d + '일 ' : ''}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; }
+};
+setInterval(() => { if (mode === 'gate') tick(); }, 500);
+
+const boot = () => {
+  parts = []; rockets = []; plan = []; word = null; preview = false; card = unpack(location.hash.slice(1));
+  if (card) { $('who').textContent = `${card.by ? card.by + ' → ' : ''}${card.to}`; tick(); go('gate'); draw(0); return; }
+  let d = null; try { d = JSON.parse(localStorage.getItem('newyear-draft')); } catch {}
+  if (d) fill(clean(d)); maker();
+};
+addEventListener('hashchange', boot);
+let wait = 0;
+addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => {
+  /* 휴대폰 키보드가 올라올 때는 하늘을 다시 그리지 않는다 */
+  if (innerWidth === W && /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  const t = word ? word.t : -1; paint(); parts = []; rockets = []; glows = []; if (t >= 0) { word = makeWord(card.to); word.t = Math.max(t, 1.5); }
+  if (calm.matches) still(mode === 'show' ? card.to : ''); else draw(0);
+}, 120); });
+calm.addEventListener('change', () => { if (mode === 'show') start(); else if (mode !== 'gate') ambient(); });
+
+let prev = 0, slow = 0;
+const loop = (now) => {
+  const raw = (now - prev) / 1000, dt = Math.min(0.05, raw || 0.016); prev = now;
+  if (!calm.matches && !document.hidden) {
+    clock += dt; const due = plan.filter((p) => p.t <= clock); plan = plan.filter((p) => p.t > clock); due.forEach((p) => p.f());
+    if (raw > 0.026 && raw < 0.2) slow++; else slow = Math.max(0, slow - 1);
+    if (slow > 40 && power > 0.45) { power -= 0.2; slow = 0; }
+    if (mode !== 'gate' || parts.length || rockets.length) draw(dt);
+  }
+  requestAnimationFrame(loop);
+};
+paint(); boot(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
